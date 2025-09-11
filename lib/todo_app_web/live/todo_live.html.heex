@@ -1,0 +1,14 @@
+<div class="p-6">
+  <h1 class="text-2xl font-bold mb-4">Todo App</h1>
+  <p>{@message}</p>
+
+  <div class="my-4">
+    <.link navigate={~p"/form"} class="text-blue-600 underline">
+      Ir al Formulario de Creación
+    </.link>
+  </div>
+
+  <div :if={Enum.empty?(@todos)} class="text-gray-500">
+    No hay todos disponibles
+  </div>
+</div>
