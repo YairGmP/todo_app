@@ -1,272 +1,128 @@
-defmodule TodoAppWeb.TodoFormLive do
-    use Phoenix.LiveView
+# defmodule TodoAppWeb.TodoFormLive do
+#   use TodoAppWeb, :live_view
 
-  def mount(_params, _session, socket) do
-    {:ok,
-     assign(socket,
-       tasks: [],
-       show_modal: false,
-       editing_task_id: nil,
-       search: ""
-     )}
-  end
+#   @impl true
+#   def mount(%{"id" => id}, _session, socket) do
+#     {:ok,
+#      assign(socket,
+#        task: %{id: String.to_integer(id), title: "", description: "", start_date: "", due_date: ""},
+#        editing: true
+#      )}
+#   end
 
-  # Crear nueva tarea
-  def handle_event(
-        "new_task",
-        %{
-          "title" => title,
-          "description" => description,
-          "start_date" => start_date,
-          "due_date" => due_date
-        },
-        socket
-      ) do
-    new_task = %{
-      id: Enum.count(socket.assigns.tasks) + 1,
-      title: title,
-      description: description,
-      start_date: start_date,
-      due_date: due_date,
-      done: false
-    }
+#   def mount(_params, _session, socket) do
+#     {:ok,
+#      assign(socket,
+#        task: %{title: "", description: "", start_date: "", due_date: ""},
+#        editing: false
+#      )}
+#   end
 
-    {:noreply,
-     assign(socket,
-       tasks: socket.assigns.tasks ++ [new_task],
-       show_modal: false
-     )}
-  end
+#   @impl true
+#   def handle_event("save_task", %{"task" => task_params}, socket) do
+#     task_data = %{
+#       title: task_params["title"],
+#       description: task_params["description"],
+#       start_date: task_params["start_date"],
+#       due_date: task_params["due_date"],
+#       done: false
+#     }
 
-  # Editar tarea
-  def handle_event("edit_task", %{"id" => id}, socket) do
-    {:noreply, assign(socket, editing_task_id: String.to_integer(id))}
-  end
+#     task_data = if socket.assigns.editing do
+#       Map.put(task_data, :id, socket.assigns.task.id)
+#     else
+#       task_data
+#     end
 
-  # Guardar cambios
-  def handle_event("save_task", params, socket) do
-    id = String.to_integer(params["id"])
+#     Phoenix.PubSub.broadcast(
+#       TodoApp.PubSub,
+#       "tasks",
+#       {:task_event, self(), if(socket.assigns.editing, do: :task_updated, else: :task_created), task_data}
+#     )
 
-    tasks =
-      Enum.map(socket.assigns.tasks, fn task ->
-        if task.id == id do
-          %{
-            task
-            | title: Map.get(params, "title", task.title),
-              description: Map.get(params, "description", task.description),
-              start_date: Map.get(params, "start_date", task.start_date),
-              due_date: Map.get(params, "due_date", task.due_date)
-          }
-        else
-          task
-        end
-      end)
+#     {:noreply, push_navigate(socket, to: ~p"/")}
+#   end
 
-    {:noreply, assign(socket, tasks: tasks, editing_task_id: nil)}
-  end
+#   @impl true
+#   def handle_event("validate", %{"task" => _task_params}, socket) do
+#     {:noreply, socket}
+#   end
 
-  # Eliminar tarea
-  def handle_event("delete_task", %{"id" => id}, socket) do
-    tasks = Enum.reject(socket.assigns.tasks, fn task -> task.id == String.to_integer(id) end)
-    {:noreply, assign(socket, tasks: tasks)}
-  end
+#   @impl true
+#   def handle_event("cancel", _params, socket) do
+#     {:noreply, push_navigate(socket, to: ~p"/")}
+#   end
 
-  # Marcar tarea como hecha
-  def handle_event("toggle_done", %{"id" => id}, socket) do
-    tasks =
-      Enum.map(socket.assigns.tasks, fn task ->
-        if task.id == String.to_integer(id), do: %{task | done: !task.done}, else: task
-      end)
+#   def render(assigns) do
+#     ~H"""
+#     <div class="min-h-screen p-6 bg-gray-100 flex items-center justify-center">
+#       <div class="bg-white p-6 rounded-2xl shadow-lg w-full max-w-md">
+#         <h2 class="text-xl font-bold mb-4"><%= if @editing, do: "Editar", else: "Nueva" %> Tarea</h2>
 
-    {:noreply, assign(socket, tasks: tasks)}
-  end
+#         <.form
+#           for={%{}}
+#           as={:task}
+#           phx-submit="save_task"
+#           phx-change="validate"
+#           class="space-y-4"
+#         >
+#           <div>
+#             <label class="block text-gray-700 mb-1">Title</label>
+#             <input
+#               type="text"
+#               name="task[title]"
+#               value={@task.title}
+#               class="w-full border rounded px-3 py-2 mt-1"
+#               required
+#             />
+#           </div>
 
-  # Abrir / cerrar modal
-  def handle_event("show_modal", _params, socket),
-    do: {:noreply, assign(socket, show_modal: true)}
+#           <div>
+#             <label class="block text-gray-700 mb-1">Description</label>
+#             <textarea
+#               name="task[description]"
+#               class="w-full border rounded px-3 py-2 mt-1"
+#             ><%= @task.description %></textarea>
+#           </div>
 
-  def handle_event("close_modal", _params, socket),
-    do: {:noreply, assign(socket, show_modal: false)}
+#           <div>
+#             <label class="block text-gray-700 mb-1">Start Date</label>
+#             <input
+#               type="date"
+#               name="task[start_date]"
+#               value={@task.start_date}
+#               class="w-full border rounded px-3 py-2 mt-1"
+#             />
+#           </div>
 
-  # Buscar tareas
-  def handle_event("search", %{"search" => value}, socket) do
-    {:noreply, assign(socket, search: value)}
-  end
+#           <div>
+#             <label class="block text-gray-700 mb-1">Due Date</label>
+#             <input
+#               type="date"
+#               name="task[due_date]"
+#               value={@task.due_date}
+#               class="w-full border rounded px-3 py-2 mt-1"
+#             />
+#           </div>
 
-  def render(assigns) do
-    ~H"""
-    <div class="min-h-screen p-6 bg-gray-100">
-      <!-- Header -->
-      <div class="flex justify-between items-center mb-6">
-        <h1 class="text-4xl font-bold">To Do</h1>
-        <div class="flex items-center space-x-4">
-          <!-- Search -->
-          <form phx-change="search" class="relative">
-            <input
-              type="text"
-              name="search"
-              value={@search}
-              placeholder="Search by title..."
-              class="border rounded-full px-4 py-2 pl-10 shadow"
-            />
-            <span class="absolute left-3 top-2.5 text-gray-400">🔍</span>
-          </form>
-          <!-- Add -->
-          <button
-            class="bg-blue-500 text-white px-4 py-2 rounded-lg shadow hover:bg-blue-600 transition"
-            phx-click="show_modal"
-          >
-            + Add Task
-          </button>
-        </div>
-      </div>
-
-    <!-- Task Table -->
-      <div class="overflow-hidden rounded-2xl shadow">
-        <!-- Header row -->
-    <!-- Header row -->
-        <div class="grid grid-cols-7 bg-blue-400 text-white font-semibold px-6 py-3 text-center">
-          <p>#</p>
-          <p>Title</p>
-          <p>Description</p>
-          <p>Start Date</p>
-          <p>Due Date</p>
-          <p>Done</p>
-          <p>Actions</p>
-        </div>
-
-    <!-- Rows -->
-        <%= for task <- Enum.filter(@tasks, fn t ->
-          String.contains?(String.downcase(t.title), String.downcase(@search))
-        end) do %>
-          <div class="grid grid-cols-7 bg-white px-6 py-4 border-b items-center text-center">
-            <p>{task.id}</p>
-
-            <%= if @editing_task_id == task.id do %>
-              <!-- Inputs en modo edición -->
-              <form phx-submit="save_task" class="contents">
-                <input type="hidden" name="id" value={task.id} />
-
-                <input
-                  type="text"
-                  name="title"
-                  value={task.title}
-                  class="border rounded px-2 py-1 mr-2"
-                />
-                <input
-                  type="text"
-                  name="description"
-                  value={task.description}
-                  class="border rounded px-2 py-1 mr-2"
-                />
-                <input
-                  type="date"
-                  name="start_date"
-                  value={task.start_date}
-                  class="border rounded px-2 py-1 mr-2"
-                />
-                <input
-                  type="date"
-                  name="due_date"
-                  value={task.due_date}
-                  class="border rounded px-2 py-1"
-                />
-
-    <!-- Done -->
-                <div class="flex items-center justify-center">
-                  <input
-                    type="checkbox"
-                    phx-click="toggle_done"
-                    phx-value-id={task.id}
-                    checked={task.done}
-                  />
-                </div>
-
-    <!-- Botón Guardar -->
-                <div class="flex items-center justify-center">
-                  <button type="submit">
-                    💾
-                  </button>
-                </div>
-              </form>
-            <% else %>
-              <!-- Vista normal -->
-              <p>{task.title}</p>
-              <p>{task.description}</p>
-              <p>{task.start_date}</p>
-              <p>{task.due_date}</p>
-
-              <div class="flex items-center justify-center">
-                <input
-                  type="checkbox"
-                  phx-click="toggle_done"
-                  phx-value-id={task.id}
-                  checked={task.done}
-                />
-              </div>
-
-    <!-- Botones Editar / Eliminar -->
-              <div class="flex items-center justify-center space-x-3">
-                <button
-                  class="text-blue-500 hover:text-blue-700"
-                  phx-click="edit_task"
-                  phx-value-id={task.id}
-                >
-                  ✏️
-                </button>
-                <button
-                  class="text-red-500 hover:text-red-700"
-                  phx-click="delete_task"
-                  phx-value-id={task.id}
-                >
-                  🗑️
-                </button>
-              </div>
-            <% end %>
-          </div>
-        <% end %>
-      </div>
-
-    <!-- Modal -->
-      <%= if @show_modal do %>
-        <div class="fixed inset-0 w-screen h-screen bg-gray-500 bg-opacity-75 flex items-center justify-center">
-          <div class="bg-white p-6 rounded-2xl shadow-lg w-96">
-            <h2 class="text-xl font-bold mb-4">Nueva Tarea</h2>
-            <form phx-submit="new_task">
-              <div class="mb-4">
-                <label class="block text-gray-700">Title</label>
-                <input type="text" name="title" class="w-full border rounded px-3 py-2 mt-1" />
-              </div>
-              <div class="mb-4">
-                <label class="block text-gray-700">Description</label>
-                <textarea name="description" class="w-full border rounded px-3 py-2 mt-1"></textarea>
-              </div>
-              <div class="mb-4">
-                <label class="block text-gray-700">Start Date</label>
-                <input type="date" name="start_date" class="w-full border rounded px-3 py-2 mt-1" />
-              </div>
-              <div class="mb-4">
-                <label class="block text-gray-700">Due Date</label>
-                <input type="date" name="due_date" class="w-full border rounded px-3 py-2 mt-1" />
-              </div>
-              <div class="flex justify-end">
-                <button
-                  type="button"
-                  class="bg-gray-300 text-gray-700 px-4 py-2 rounded mr-2"
-                  phx-click="close_modal"
-                >
-                  Cancelar
-                </button>
-                <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded">
-                  Guardar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      <% end %>
-    </div>
-    """
-  end
-
-end
+#           <div class="flex justify-end space-x-2">
+#             <button
+#               type="button"
+#               class="bg-gray-300 text-gray-700 px-4 py-2 rounded"
+#               phx-click="cancel"
+#             >
+#               Cancelar
+#             </button>
+#             <button
+#               type="submit"
+#               class="bg-blue-500 text-white px-4 py-2 rounded"
+#             >
+#               <%= if @editing, do: "Actualizar", else: "Crear" %>
+#             </button>
+#           </div>
+#         </.form>
+#       </div>
+#     </div>
+#     """
+#   end
+# end
